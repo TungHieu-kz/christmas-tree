@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>3D Animated Christmas Tree</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #050c16;
+        width: 100%;
+        height: 100%;
+      }
+
+      #webgl {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      #letter-button {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        transform: translateX(-50%);
+        z-index: 10;
+        border: 1px solid rgba(255, 224, 160, 0.75);
+        border-radius: 999px;
+        padding: 13px 25px;
+        color: #241608;
+        background: linear-gradient(135deg, #ffe7a3, #dca94d);
+        font:
+          700 15px system-ui,
+          sans-serif;
+        letter-spacing: 0.2px;
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, 0.35),
+          0 0 22px rgba(255, 205, 100, 0.25);
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          filter 0.2s ease;
+      }
+
+      #letter-button:hover {
+        transform: translateX(-50%) translateY(-3px);
+        filter: brightness(1.08);
+      }
+
+      #music-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 30;
+        border: 1px solid rgba(255, 224, 160, 0.55);
+        border-radius: 999px;
+        padding: 10px 16px;
+        color: #fff3d5;
+        background: rgba(16, 29, 43, 0.78);
+        backdrop-filter: blur(8px);
+        font:
+          600 13px system-ui,
+          sans-serif;
+        cursor: pointer;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
+      }
+      #music-toggle:hover {
+        filter: brightness(1.2);
+      }
+
+      #letter-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 22px;
+        background: rgba(2, 8, 18, 0.72);
+        backdrop-filter: blur(7px);
+      }
+
+      #letter-overlay.visible {
+        display: flex;
+      }
+
+      .letter-paper {
+        position: relative;
+        width: min(480px, 100%);
+        box-sizing: border-box;
+        padding: 38px 34px 32px;
+        color: #51391f;
+        background: linear-gradient(145deg, #fff8e8, #f4e4c4);
+        border: 1px solid #e6c98f;
+        border-radius: 8px;
+        box-shadow: 0 22px 80px rgba(0, 0, 0, 0.5);
+        animation: letterIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        font-family: "Noto Serif", Georgia, serif;
+        letter-spacing: 0;
+        font-kerning: normal;
+        font-feature-settings: normal;
+        line-height: 1.7;
+      }
+
+      .letter-paper h2 {
+        margin: 0 0 18px;
+        text-align: center;
+        color: #9a2e35;
+        font-size: 27px;
+        font-weight: 600;
+      }
+
+      .letter-paper p {
+        margin: 0 0 14px;
+        font-size: 16px;
+      }
+
+      .letter-sign {
+        text-align: right;
+        margin-top: 22px !important;
+        font-style: italic;
+      }
+
+      #close-letter {
+        position: absolute;
+        top: 10px;
+        right: 13px;
+        border: 0;
+        background: transparent;
+        color: #795b36;
+        font:
+          26px system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+
+      @keyframes letterIn {
+        from {
+          opacity: 0;
+          transform: translateY(24px) scale(0.94) rotateX(8deg);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1) rotateX(0);
+        }
+      }
+
+      /* Tăng kích thước nút trên điện thoại để dễ chạm */
+      @media (max-width: 600px) {
+        #music-toggle {
+          top: max(14px, env(safe-area-inset-top));
+          right: 14px;
+          width: 52px;
+          height: 52px;
+          min-width: 52px;
+          min-height: 52px;
+          padding: 8px;
+          font-size: 23px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        #letter-button {
+          bottom: max(18px, env(safe-area-inset-bottom));
+          padding: 13px 28px;
+          min-height: 52px;
+          font-size: 16px;
+          letter-spacing: 0.2px;
+        }
+      }
+
+      @media (max-height: 650px) {
+        .letter-paper {
+          padding: 28px 26px 22px;
+        }
+
+        .letter-paper p {
+          font-size: 14px;
+          margin-bottom: 9px;
+        }
+
+        #letter-button {
+          bottom: 16px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="webgl"></canvas>
+    <audio id="bgMusic" src="gs.mp3" preload="none" loop></audio>
+    <button id="music-toggle" type="button" aria-pressed="false">♫</button>
+
+    <button id="letter-button" type="button">✉️ Chạm vào đây!</button>
+    <div
+      id="letter-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="letter-title"
+    >
+      <article class="letter-paper">
+        <button id="close-letter" type="button" aria-label="Đóng lá thư">
+          ×
+        </button>
+        <h2 id="letter-title">Merry Christmas ✨</h2>
+        <p>Gửi đồ bướng,</p>
+        <p>
+          Chúc bạn Giáng Sinh vui vẻ, mong ông già Noel năm nay tinh tế một
+          chút, biết bạn đang thiếu gì mà gửi đến đúng người.
+        </p>
+        <p>
+          Chúc bạn luôn vui tươi, may mắn trong cuộc sống lẫn công việc, học
+          tập. Mong rằng mọi điều tốt đẹp sẽ luôn đến với bạn.
+        </p>
+        <p>Cảm ơn vì đã xuất hiện và làm năm nay của mình ấm hơn.</p>
+        <p class="letter-sign">Kid lỏ<br />🎄</p>
+      </article>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+
+    <script>
+      // ========= Configuration =========
+      const CONFIG = {
+        scene: {
+          backgroundColor: 0x050c16,
+        },
+        camera: {
+          fov: 40,
+          near: 0.1,
+          far: 60,
+          position: { x: 0, y: 3, z: 12 },
+          rotXdeg: -10,
+        },
+        lights: {
+          hemi: { sky: 0xa0c8ff, ground: 0x101018, intensity: 0.9 },
+          spot: {
+            color: 0xffffff,
+            intensity: 2.8,
+            position: { x: 0, y: 8, z: 6 },
+            angleDeg: 45,
+          },
+        },
+        gesture: {
+          distance: { min: 40, max: 220 },
+          zoom: { min: 0.7, max: 1.6, smooth: 0.25, easePower: 0.6 },
+          explode: { smooth: 0.2, easePower: 1.2 },
+          follow: { rangeX: 1.5, rangeY: 0.8, smooth: 0.25 },
+        },
+        treeCore: {
+          ground: {
+            radius: 4.2,
+            color: 0x93a9c0,
+            opacity: 0.12,
+          },
+        },
+        treeParticles: {
+          count: 3600,
+          size: 2.2,
+          leafColors: [0x7bc6ff, 0x5aa6ff, 0x8fd1ff],
+          ornamentColors: [
+            0xff4b81, 0xffc857, 0x4deeea, 0xffffa1, 0xc792ea, 0xff9a00,
+          ],
+          ornamentRatio: 0.12,
+          yMin: 0.7,
+          yMax: 5.3,
+          baseRadius: 2.2,
+          topRadius: 0.25,
+          radialNoise: 0.24,
+          floatAmp: 0.2,
+          floatSpeed: 1.5,
+          explodeMin: 1.0,
+          explodeMax: 2.4,
+        },
+        trunkParticles: {
+          count: 420,
+          yMin: 0.05,
+          yMax: 1.4,
+          radius: 0.24,
+          floatAmp: 0.06,
+          floatSpeed: 2.0,
+        },
+        groundSnow: {
+          count: 2400,
+          innerRadius: 1.8,
+          outerRadius: 3.6,
+          y: 0.08,
+          floatAmp: 0.1,
+          floatSpeed: 1.4,
+          size: 2.0,
+        },
+        // ⭐ 实心星星：只有这一层
+        starParticles: {
+          coreCount: 1500,
+          radius: 1.0,
+          offsetY: 1.8,
+          coreSize: 1.6,
+        },
+      };
+
+      // ========= Globle =========
+      let scene, camera, renderer, clock;
+      let treeGroup;
+      let groundMesh;
+
+      let treeParticleGeom, treeParticles;
+      let groundSnowGeom, groundSnow;
+      let fallingSnowGeom, fallingSnow;
+      let fallingSnowVelocityX, fallingSnowVelocityY, fallingSnowPhase;
+
+      let trunkGeom, trunkPoints;
+      let trunkBasePos, trunkDir, trunkStrength, trunkPhase;
+
+      let starCoreGeom, starCorePoints;
+      let starCoreBasePos, starCoreDir, starCoreStrength, starCorePhase;
+      let starGroup;
+
+      let ornamentData = [];
+      let treeLightPoints = null;
+      let treeLightGeometry = null;
+      let treeLightMaterial = null;
+      let treeLightHead = null;
+      let treeLightPositions = null;
+      const TREE_LIGHT_COUNT = 520;
+      const TREE_LIGHT_REVEAL_SECONDS = 4.2;
+
+      let basePos, explodeDir, explodeStrength, floatPhase;
+      let groundBasePos, groundFloatPhase;
+
+      // Autonomous animation + subtle pointer interaction
+      let currentZoom = 1.0;
+      let explodeFactor = 0.08;
+      let pointerX = 0;
+      let pointerY = 0;
+      let burstPulse = 0;
+
+      // Neon glow texture
+      let glowTexture = null;
+
+      function getGlowTexture() {
+        if (glowTexture) return glowTexture;
+        const size = 64;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const grad = ctx.createRadialGradient(
+          size / 2,
+          size / 2,
+          0,
+          size / 2,
+          size / 2,
+          size / 2,
+        );
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        glowTexture = new THREE.CanvasTexture(canvas);
+        glowTexture.minFilter = THREE.LinearFilter;
+        glowTexture.magFilter = THREE.LinearFilter;
+        glowTexture.needsUpdate = true;
+        return glowTexture;
+      }
+
+      // ========= Three initialization =========
+      function initThree() {
+        const canvas = document.getElementById("webgl");
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(CONFIG.scene.backgroundColor);
+
+        camera = new THREE.PerspectiveCamera(
+          CONFIG.camera.fov,
+          window.innerWidth / window.innerHeight,
+          CONFIG.camera.near,
+          CONFIG.camera.far,
+        );
+        camera.position.set(
+          CONFIG.camera.position.x,
+          CONFIG.camera.position.y,
+          CONFIG.camera.position.z,
+        );
+        camera.rotation.x = (CONFIG.camera.rotXdeg * Math.PI) / 180;
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+
+        clock = new THREE.Clock();
+
+        addLights();
+
+        treeGroup = new THREE.Group();
+        scene.add(treeGroup);
+
+        buildTreeCore();
+        buildTreeParticles();
+        buildGroundSnow();
+        buildFallingSnow();
+        buildOrnaments();
+        buildTreeLightTrail();
+
+        window.addEventListener("resize", onResize);
+      }
+
+      function addLights() {
+        const hcfg = CONFIG.lights.hemi;
+        const hemi = new THREE.HemisphereLight(
+          hcfg.sky,
+          hcfg.ground,
+          hcfg.intensity,
+        );
+        scene.add(hemi);
+
+        const scfg = CONFIG.lights.spot;
+        const spot = new THREE.SpotLight(
+          scfg.color,
+          scfg.intensity,
+          40,
+          (scfg.angleDeg * Math.PI) / 180,
+          0.5,
+        );
+        spot.position.set(scfg.position.x, scfg.position.y, scfg.position.z);
+        spot.castShadow = true;
+        scene.add(spot);
+      }
+
+      // ========= Ground + Tree trunk + Stars =========
+      function buildTreeCore() {
+        const tc = CONFIG.treeCore;
+
+        const gGeo = new THREE.CircleGeometry(tc.ground.radius, 64);
+        const gMat = new THREE.MeshStandardMaterial({
+          color: tc.ground.color,
+          roughness: 0.9,
+          metalness: 0.0,
+          transparent: true,
+          opacity: tc.ground.opacity,
+        });
+        groundMesh = new THREE.Mesh(gGeo, gMat);
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        treeGroup.add(groundMesh);
+
+        buildTrunkParticles();
+        buildStarParticles();
+      }
+
+      // ========= tree trunk particles =========
+      function buildTrunkParticles() {
+        const cfg = CONFIG.trunkParticles;
+        const n = cfg.count;
+
+        trunkBasePos = new Float32Array(n * 3);
+        trunkDir = new Float32Array(n * 3);
+        trunkStrength = new Float32Array(n);
+        trunkPhase = new Float32Array(n);
+
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+
+        for (let i = 0; i < n; i++) {
+          const t = Math.random();
+          const y = cfg.yMin + (cfg.yMax - cfg.yMin) * t;
+          const angle = Math.random() * Math.PI * 2;
+          const radiusBase = cfg.radius * (1.0 - 0.35 * t);
+          const radius = radiusBase * (0.8 + 0.4 * Math.random());
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+
+          const idx3 = i * 3;
+          pos[idx3] = x;
+          pos[idx3 + 1] = y;
+          pos[idx3 + 2] = z;
+          trunkBasePos[idx3] = x;
+          trunkBasePos[idx3 + 1] = y;
+          trunkBasePos[idx3 + 2] = z;
+
+          const dir = new THREE.Vector3(x * 0.3, 1.0, z * 0.3).normalize();
+          trunkDir[idx3] = dir.x;
+          trunkDir[idx3 + 1] = dir.y;
+          trunkDir[idx3 + 2] = dir.z;
+
+          trunkStrength[i] = 0.6 + Math.random() * 0.6;
+          trunkPhase[i] = Math.random() * Math.PI * 2;
+
+          const c = new THREE.Color(0x7ba6c8);
+          c.offsetHSL(
+            (Math.random() - 0.5) * 0.02,
+            0,
+            (Math.random() - 0.5) * 0.05,
+          );
+          col[idx3] = c.r;
+          col[idx3 + 1] = c.g;
+          col[idx3 + 2] = c.b;
+        }
+
+        trunkGeom = new THREE.BufferGeometry();
+        trunkGeom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        trunkGeom.setAttribute("color", new THREE.BufferAttribute(col, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 2.3,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1.0,
+          depthWrite: false,
+          depthTest: false,
+          sizeAttenuation: false,
+          blending: THREE.AdditiveBlending,
+          color: 0xffffff,
+        });
+
+        trunkPoints = new THREE.Points(trunkGeom, mat);
+        trunkPoints.renderOrder = 2;
+        treeGroup.add(trunkPoints);
+      }
+
+      // ========= Generate a function that performs "random sampling inside a solid pentagram". =========
+      function createStarSampler(sizePx) {
+        const canvas = document.createElement("canvas");
+        canvas.width = sizePx;
+        canvas.height = sizePx;
+        const ctx = canvas.getContext("2d");
+
+        const cx = sizePx / 2;
+        const cy = sizePx / 2;
+        const outerR = sizePx * 0.46;
+        const innerR = sizePx * 0.2;
+
+        ctx.clearRect(0, 0, sizePx, sizePx);
+        ctx.beginPath();
+
+        for (let i = 0; i < 5; i++) {
+          const outerAngle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+          const innerAngle = (Math.PI * 2 * (i + 0.5)) / 5 - Math.PI / 2;
+
+          const ox = cx + Math.cos(outerAngle) * outerR;
+          const oy = cy + Math.sin(outerAngle) * outerR;
+          const ix = cx + Math.cos(innerAngle) * innerR;
+          const iy = cy + Math.sin(innerAngle) * innerR;
+
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+          ctx.lineTo(ix, iy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255,255,255,1)";
+        ctx.fill();
+
+        const imgData = ctx.getImageData(0, 0, sizePx, sizePx).data;
+
+        // Returns a sampling function: given points in [-1,1]×[-1,1], it guarantees that the points fall within the star-shaped region.
+        return function sample() {
+          while (true) {
+            const rx = Math.random() * 2 - 1;
+            const ry = Math.random() * 2 - 1;
+
+            const px = Math.floor((rx * 0.5 + 0.5) * (sizePx - 1));
+            const py = Math.floor((1 - (ry * 0.5 + 0.5)) * (sizePx - 1)); // The y-axis is reversed to canvas
+
+            const idx = (py * sizePx + px) * 4 + 3; // alpha aisel
+            const alpha = imgData[idx];
+            if (alpha > 128) {
+              return { x: rx, y: ry };
+            }
+          }
+        };
+      }
+
+      // ========= Solid gold five-pointed star particles =========
+      function buildStarParticles() {
+        const cfgTree = CONFIG.treeParticles;
+        const cfg = CONFIG.starParticles;
+
+        const coreN = cfg.coreCount;
+        const centerY = cfgTree.yMax + cfg.offsetY;
+        const worldR = cfg.radius;
+
+        const sampleStar = createStarSampler(256);
+
+        function pickGold() {
+          const palette = [0xfff7d1, 0xffe7a3, 0xffcf6f];
+          return palette[Math.floor(Math.random() * palette.length)];
+        }
+
+        starCoreBasePos = new Float32Array(coreN * 3);
+        starCoreDir = new Float32Array(coreN * 3);
+        starCoreStrength = new Float32Array(coreN);
+        starCorePhase = new Float32Array(coreN);
+
+        const corePos = new Float32Array(coreN * 3);
+        const coreCol = new Float32Array(coreN * 3);
+
+        for (let i = 0; i < coreN; i++) {
+          const p = sampleStar(); // The points within the interval [-1, 1] are guaranteed to be inside the solid five-pointed star.
+          const x = p.x * worldR;
+          const y = centerY + p.y * worldR;
+          const z = 0;
+
+          const idx3 = i * 3;
+          corePos[idx3] = x;
+          corePos[idx3 + 1] = y;
+          corePos[idx3 + 2] = z;
+
+          starCoreBasePos[idx3] = x;
+          starCoreBasePos[idx3 + 1] = y;
+          starCoreBasePos[idx3 + 2] = z;
+
+          const dir = new THREE.Vector3(x, y - centerY, 0).normalize();
+          starCoreDir[idx3] = dir.x;
+          starCoreDir[idx3 + 1] = dir.y;
+          starCoreDir[idx3 + 2] = dir.z;
+
+          starCoreStrength[i] = 0.4 + Math.random() * 0.6;
+          starCorePhase[i] = Math.random() * Math.PI * 2;
+
+          const hex = pickGold();
+          const c = new THREE.Color(hex);
+          coreCol[idx3] = c.r;
+          coreCol[idx3 + 1] = c.g;
+          coreCol[idx3 + 2] = c.b;
+        }
+
+        starCoreGeom = new THREE.BufferGeometry();
+        starCoreGeom.setAttribute(
+          "position",
+          new THREE.BufferAttribute(corePos, 3),
+        );
+        starCoreGeom.setAttribute(
+          "color",
+          new THREE.BufferAttribute(coreCol, 3),
+        );
+
+        const coreMat = new THREE.PointsMaterial({
+          size: cfg.coreSize,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1.0,
+          depthWrite: false,
+          depthTest: false,
+          sizeAttenuation: false,
+          blending: THREE.AdditiveBlending,
+          color: 0xffffff,
+        });
+
+        starCorePoints = new THREE.Points(starCoreGeom, coreMat);
+        starCorePoints.renderOrder = 5;
+
+        starGroup = new THREE.Group();
+        starGroup.add(starCorePoints);
+        treeGroup.add(starGroup);
+      }
+
+      // ========= Tree trunk particles =========
+      function buildTreeParticles() {
+        const cfg = CONFIG.treeParticles;
+        const n = cfg.count;
+
+        basePos = new Float32Array(n * 3);
+        explodeDir = new Float32Array(n * 3);
+        explodeStrength = new Float32Array(n);
+        floatPhase = new Float32Array(n);
+
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+
+        function pick(arr) {
+          return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        for (let i = 0; i < n; i++) {
+          const t = Math.pow(Math.random(), 0.8);
+          const y = cfg.yMin + (cfg.yMax - cfg.yMin) * t;
+
+          const rBase = THREE.MathUtils.lerp(cfg.baseRadius, cfg.topRadius, t);
+          const noise = (Math.random() * 2 - 1) * cfg.radialNoise;
+          const radius = Math.max(0.05, rBase + noise);
+          const angle = Math.random() * Math.PI * 2;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+
+          const idx3 = i * 3;
+          pos[idx3] = x;
+          pos[idx3 + 1] = y;
+          pos[idx3 + 2] = z;
+          basePos[idx3] = x;
+          basePos[idx3 + 1] = y;
+          basePos[idx3 + 2] = z;
+
+          const dir = new THREE.Vector3(x, y - 1.0, z).normalize();
+          explodeDir[idx3] = dir.x;
+          explodeDir[idx3 + 1] = dir.y;
+          explodeDir[idx3 + 2] = dir.z;
+
+          explodeStrength[i] =
+            cfg.explodeMin + Math.random() * (cfg.explodeMax - cfg.explodeMin);
+          floatPhase[i] = Math.random() * Math.PI * 2;
+
+          const isOrn = Math.random() < cfg.ornamentRatio;
+          const hex = isOrn ? pick(cfg.ornamentColors) : pick(cfg.leafColors);
+          const c = new THREE.Color(hex);
+          col[idx3] = c.r;
+          col[idx3 + 1] = c.g;
+          col[idx3 + 2] = c.b;
+        }
+
+        treeParticleGeom = new THREE.BufferGeometry();
+        treeParticleGeom.setAttribute(
+          "position",
+          new THREE.BufferAttribute(pos, 3),
+        );
+        treeParticleGeom.setAttribute(
+          "color",
+          new THREE.BufferAttribute(col, 3),
+        );
+
+        const mat = new THREE.PointsMaterial({
+          size: cfg.size,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1.0,
+          depthWrite: false,
+          depthTest: false,
+          sizeAttenuation: false,
+          blending: THREE.AdditiveBlending,
+          color: 0xffffff,
+        });
+
+        treeParticles = new THREE.Points(treeParticleGeom, mat);
+        treeParticles.renderOrder = 3;
+        treeGroup.add(treeParticles);
+      }
+
+      // ========= Ground snow ring =========
+      function buildGroundSnow() {
+        const cfg = CONFIG.groundSnow;
+        const n = cfg.count;
+
+        groundBasePos = new Float32Array(n * 3);
+        groundFloatPhase = new Float32Array(n);
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+
+        for (let i = 0; i < n; i++) {
+          const radius = THREE.MathUtils.lerp(
+            cfg.innerRadius,
+            cfg.outerRadius,
+            Math.random(),
+          );
+          const angle = Math.random() * Math.PI * 2;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+          const y = cfg.y + (Math.random() - 0.5) * 0.08;
+
+          const idx3 = i * 3;
+          pos[idx3] = x;
+          pos[idx3 + 1] = y;
+          pos[idx3 + 2] = z;
+          groundBasePos[idx3] = x;
+          groundBasePos[idx3 + 1] = y;
+          groundBasePos[idx3 + 2] = z;
+
+          groundFloatPhase[i] = Math.random() * Math.PI * 2;
+
+          const c = new THREE.Color(0xcfe2f5);
+          c.offsetHSL(
+            (Math.random() - 0.5) * 0.03,
+            0,
+            (Math.random() - 0.5) * 0.06,
+          );
+          col[idx3] = c.r;
+          col[idx3 + 1] = c.g;
+          col[idx3 + 2] = c.b;
+        }
+
+        groundSnowGeom = new THREE.BufferGeometry();
+        groundSnowGeom.setAttribute(
+          "position",
+          new THREE.BufferAttribute(pos, 3),
+        );
+        groundSnowGeom.setAttribute("color", new THREE.BufferAttribute(col, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: cfg.size,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.95,
+          depthWrite: false,
+          depthTest: false,
+          sizeAttenuation: false,
+          blending: THREE.AdditiveBlending,
+          color: 0xffffff,
+        });
+
+        groundSnow = new THREE.Points(groundSnowGeom, mat);
+        groundSnow.renderOrder = 2;
+        treeGroup.add(groundSnow);
+      }
+
+      // ========= Neon-colored balls (further reduced density) =========
+      function buildOrnaments() {
+        const cfg = CONFIG.treeParticles;
+        const colors = cfg.ornamentColors;
+        const ornamentCount = 28;
+
+        function pick(arr) {
+          return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        const glowTex = getGlowTexture();
+
+        for (let i = 0; i < ornamentCount; i++) {
+          const t = 0.18 + Math.random() * 0.68;
+          const y = cfg.yMin + (cfg.yMax - cfg.yMin) * t;
+
+          const rBase = THREE.MathUtils.lerp(cfg.baseRadius, cfg.topRadius, t);
+          const radius = Math.max(0.15, rBase + (Math.random() * 2 - 1) * 0.12);
+          const angle = Math.random() * Math.PI * 2;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+
+          const hex = pick(colors);
+          const col = new THREE.Color(hex);
+
+          const geo = new THREE.SphereGeometry(0.07, 24, 24);
+          const mat = new THREE.MeshStandardMaterial({
+            color: col,
+            emissive: col,
+            emissiveIntensity: 1.8,
+            metalness: 0.5,
+            roughness: 0.25,
+          });
+          const ball = new THREE.Mesh(geo, mat);
+          ball.position.set(x, y, z);
+          ball.castShadow = false;
+
+          const glowMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: col,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            depthTest: false,
+            blending: THREE.AdditiveBlending,
+          });
+          const glow = new THREE.Sprite(glowMat);
+          glow.scale.set(0.38, 0.38, 0.38);
+          ball.add(glow);
+
+          treeGroup.add(ball);
+
+          const base = new THREE.Vector3(x, y, z);
+          const dir = new THREE.Vector3(x, y - 1.0, z).normalize();
+          const strength = 1.0 + Math.random() * 1.4;
+          const phase = Math.random() * Math.PI * 2;
+
+          ornamentData.push({ mesh: ball, base, dir, strength, phase });
+        }
+      }
+
+      // ========= Falling snow: drifts diagonally from upper-right to lower-left =========
+      function buildFallingSnow() {
+        const count = 950;
+        const positions = new Float32Array(count * 3);
+        fallingSnowVelocityX = new Float32Array(count);
+        fallingSnowVelocityY = new Float32Array(count);
+        fallingSnowPhase = new Float32Array(count);
+
+        for (let i = 0; i < count; i++) {
+          const i3 = i * 3;
+          positions[i3] = (Math.random() - 0.5) * 22;
+          positions[i3 + 1] = Math.random() * 17 - 1;
+          positions[i3 + 2] = (Math.random() - 0.5) * 8;
+          fallingSnowVelocityX[i] = 0.45 + Math.random() * 0.75;
+          fallingSnowVelocityY[i] = 0.75 + Math.random() * 1.35;
+          fallingSnowPhase[i] = Math.random() * Math.PI * 2;
+        }
+
+        fallingSnowGeom = new THREE.BufferGeometry();
+        fallingSnowGeom.setAttribute(
+          "position",
+          new THREE.BufferAttribute(positions, 3),
+        );
+        const material = new THREE.PointsMaterial({
+          color: 0xf4f8ff,
+          size: 0.105,
+          map: getGlowTexture(),
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          sizeAttenuation: true,
+        });
+        fallingSnow = new THREE.Points(fallingSnowGeom, material);
+        fallingSnow.frustumCulled = false;
+        scene.add(fallingSnow);
+      }
+
+      // ========= A glowing string of Christmas lights spirals down the tree =========
+      // The lights are part of the tree: a warm, multicolour garland is revealed
+      // from the tip down to the base, with a bright travelling bulb at its end.
+      function buildTreeLightTrail() {
+        const positions = new Float32Array(TREE_LIGHT_COUNT * 3);
+        const colors = new Float32Array(TREE_LIGHT_COUNT * 3);
+        const colorA = new THREE.Color(0xffd36b);
+        const colorB = new THREE.Color(0xfff5d6);
+        const colorC = new THREE.Color(0x8de8ff);
+        treeLightPositions = positions;
+
+        for (let i = 0; i < TREE_LIGHT_COUNT; i++) {
+          const u = i / (TREE_LIGHT_COUNT - 1);
+          const y = 5.28 - u * 4.48;
+          const radius = 0.12 + u * 1.93;
+          const angle = u * Math.PI * 2 * 5.2;
+          const idx = i * 3;
+          positions[idx] = Math.cos(angle) * radius;
+          positions[idx + 1] = y;
+          positions[idx + 2] = Math.sin(angle) * radius;
+
+          const palette = i % 9 < 5 ? colorA : i % 9 < 7 ? colorB : colorC;
+          colors[idx] = palette.r;
+          colors[idx + 1] = palette.g;
+          colors[idx + 2] = palette.b;
+        }
+
+        treeLightGeometry = new THREE.BufferGeometry();
+        treeLightGeometry.setAttribute(
+          "position",
+          new THREE.BufferAttribute(positions, 3),
+        );
+        treeLightGeometry.setAttribute(
+          "color",
+          new THREE.BufferAttribute(colors, 3),
+        );
+        treeLightGeometry.setDrawRange(0, 0);
+
+        treeLightMaterial = new THREE.PointsMaterial({
+          size: 0.105,
+          map: getGlowTexture(),
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.98,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          sizeAttenuation: true,
+        });
+        treeLightPoints = new THREE.Points(
+          treeLightGeometry,
+          treeLightMaterial,
+        );
+        treeLightPoints.renderOrder = 6;
+        treeGroup.add(treeLightPoints);
+
+        const headGeometry = new THREE.SphereGeometry(0.105, 16, 16);
+        const headMaterial = new THREE.MeshBasicMaterial({
+          color: 0xfff1b0,
+          transparent: true,
+          opacity: 1,
+        });
+        treeLightHead = new THREE.Mesh(headGeometry, headMaterial);
+        treeLightHead.visible = true;
+        treeGroup.add(treeLightHead);
+      }
+
+      // ========= animate =========
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        // Gentle automatic breathing and particle expansion.
+        const pulse = (Math.sin(t * 0.65) + 1) * 0.5;
+
+        // Reveal the tree's own spiral garland from its tip down to the base.
+        if (treeLightGeometry && treeLightHead) {
+          const progress = Math.min(1, t / TREE_LIGHT_REVEAL_SECONDS);
+          const visibleCount = Math.max(
+            1,
+            Math.floor(progress * TREE_LIGHT_COUNT),
+          );
+          treeLightGeometry.setDrawRange(0, visibleCount);
+          const headIndex = Math.min(TREE_LIGHT_COUNT - 1, visibleCount - 1);
+          const headPos = headIndex * 3;
+          treeLightHead.position.set(
+            treeLightPositions[headPos],
+            treeLightPositions[headPos + 1],
+            treeLightPositions[headPos + 2],
+          );
+          treeLightHead.scale.setScalar(1 + 0.18 * Math.sin(t * 8));
+          treeLightHead.material.opacity = progress < 1 ? 1 : 0.0;
+          if (treeLightMaterial) {
+            treeLightMaterial.opacity =
+              progress < 1 ? 0.98 : 0.82 + 0.12 * Math.sin(t * 2.4);
+          }
+        }
+
+        const targetZoom = 1.0 + 0.025 * Math.sin(t * 0.45);
+        const targetExplode = 0.06 + pulse * 0.1 + burstPulse;
+        burstPulse *= 0.94;
+        currentZoom += 0.035 * (targetZoom - currentZoom);
+        explodeFactor += 0.035 * (targetExplode - explodeFactor);
+        treeGroup.position.set(pointerX * 0.16, -0.45 + pointerY * 0.1, 0);
+        treeGroup.rotation.y += (pointerX * 0.1 - treeGroup.rotation.y) * 0.035;
+        treeGroup.rotation.x +=
+          (-pointerY * 0.045 - treeGroup.rotation.x) * 0.035;
+        treeGroup.scale.set(
+          currentZoom * 0.72,
+          currentZoom * 0.72,
+          currentZoom * 0.72,
+        );
+
+        // trunk
+        if (trunkPoints) {
+          const posAttr = trunkGeom.getAttribute("position");
+          const arr = posAttr.array;
+          const cfg = CONFIG.trunkParticles;
+
+          for (let i = 0; i < cfg.count; i++) {
+            const idx3 = i * 3;
+            const bx = trunkBasePos[idx3];
+            const by = trunkBasePos[idx3 + 1];
+            const bz = trunkBasePos[idx3 + 2];
+
+            const dx = trunkDir[idx3];
+            const dy = trunkDir[idx3 + 1];
+            const dz = trunkDir[idx3 + 2];
+
+            const s = trunkStrength[i];
+            const phase = trunkPhase[i];
+
+            const dist = s * explodeFactor * 0.7;
+            const bob = cfg.floatAmp * Math.sin(t * cfg.floatSpeed + phase);
+
+            arr[idx3] = bx + dx * dist;
+            arr[idx3 + 1] = by + dy * dist + bob;
+            arr[idx3 + 2] = bz + dz * dist;
+          }
+
+          posAttr.needsUpdate = true;
+        }
+
+        // Tree trunk particles
+        if (treeParticles) {
+          const posAttr = treeParticleGeom.getAttribute("position");
+          const arr = posAttr.array;
+          const cfg = CONFIG.treeParticles;
+
+          for (let i = 0; i < cfg.count; i++) {
+            const idx3 = i * 3;
+            const bx = basePos[idx3];
+            const by = basePos[idx3 + 1];
+            const bz = basePos[idx3 + 2];
+
+            const dx = explodeDir[idx3];
+            const dy = explodeDir[idx3 + 1];
+            const dz = explodeDir[idx3 + 2];
+            const s = explodeStrength[i];
+            const phase = floatPhase[i];
+
+            const dist = s * explodeFactor;
+            const fx = cfg.floatAmp * Math.sin(t * cfg.floatSpeed + phase);
+            const fy =
+              cfg.floatAmp * Math.cos(t * cfg.floatSpeed * 0.8 + phase);
+            const side = 0;
+
+            arr[idx3] = bx + dx * dist + fx + side;
+            arr[idx3 + 1] = by + dy * dist + fy + 0.25 * explodeFactor;
+            arr[idx3 + 2] = bz + dz * dist;
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        // ornament ball
+        ornamentData.forEach((d) => {
+          const dist = d.strength * explodeFactor;
+          const wobble = 0.07 * Math.sin(t * 2.0 + d.phase);
+          const side = 0;
+          d.mesh.position.set(
+            d.base.x + d.dir.x * dist + side,
+            d.base.y + d.dir.y * dist + 0.2 * explodeFactor + wobble,
+            d.base.z + d.dir.z * dist,
+          );
+        });
+
+        // Falling flakes move down while drifting from right to left.
+        if (fallingSnow) {
+          const posAttr = fallingSnowGeom.getAttribute("position");
+          const arr = posAttr.array;
+          const count = fallingSnowVelocityX.length;
+          for (let i = 0; i < count; i++) {
+            const i3 = i * 3;
+            arr[i3] -= fallingSnowVelocityX[i] * 0.016;
+            arr[i3 + 1] -= fallingSnowVelocityY[i] * 0.016;
+            arr[i3] += Math.sin(t * 0.8 + fallingSnowPhase[i]) * 0.0025;
+
+            // Recycle flakes above/right after they leave the lower/left edge.
+            if (arr[i3 + 1] < -2.2 || arr[i3] < -11.5) {
+              arr[i3] = 9.5 + Math.random() * 3.0;
+              arr[i3 + 1] = 7.5 + Math.random() * 8.5;
+              arr[i3 + 2] = (Math.random() - 0.5) * 8;
+            }
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        // Snowflakes on the ground
+        if (groundSnow) {
+          const posAttr = groundSnowGeom.getAttribute("position");
+          const arr = posAttr.array;
+          const cfg = CONFIG.groundSnow;
+
+          for (let i = 0; i < cfg.count; i++) {
+            const idx3 = i * 3;
+            const bx = groundBasePos[idx3];
+            const by = groundBasePos[idx3 + 1];
+            const bz = groundBasePos[idx3 + 2];
+
+            const phase = groundFloatPhase[i];
+            const rExplode = 1 + explodeFactor * 0.3;
+
+            const rx = bx * rExplode;
+            const rz = bz * rExplode;
+            const dy = cfg.floatAmp * Math.sin(t * cfg.floatSpeed + phase);
+
+            arr[idx3] = rx;
+            arr[idx3 + 1] = by + dy;
+            arr[idx3 + 2] = rz;
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        // Gold five-pointed star (solid)
+        if (starCorePoints) {
+          const posAttr = starCoreGeom.getAttribute("position");
+          const arr = posAttr.array;
+          const cfg = CONFIG.starParticles;
+          const n = cfg.coreCount;
+
+          for (let i = 0; i < n; i++) {
+            const idx3 = i * 3;
+            const bx = starCoreBasePos[idx3];
+            const by = starCoreBasePos[idx3 + 1];
+            const bz = starCoreBasePos[idx3 + 2];
+
+            const dx = starCoreDir[idx3];
+            const dy = starCoreDir[idx3 + 1];
+            const dz = starCoreDir[idx3 + 2];
+
+            const s = starCoreStrength[i];
+            const phase = starCorePhase[i];
+
+            const dist = s * explodeFactor * 0.25;
+            const pulseY = 0.04 * Math.sin(t * 3.0 + phase);
+
+            arr[idx3] = bx + dx * dist;
+            arr[idx3 + 1] = by + dy * dist + pulseY;
+            arr[idx3 + 2] = bz + dz * dist;
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        if (starGroup) {
+          starGroup.lookAt(camera.position);
+          const pulse = 1 + 0.07 * Math.sin(t * 2.0);
+          starGroup.scale.set(pulse, pulse, pulse);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      function onResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      // Subtle mouse/touch interaction: the tree leans toward the pointer;
+      // tapping the scene briefly sends its particles outward.
+      const sceneCanvas = document.getElementById("webgl");
+      function updateTreePointer(event) {
+        const rect = sceneCanvas.getBoundingClientRect();
+        pointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+        pointerY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      }
+      sceneCanvas.addEventListener("pointermove", updateTreePointer);
+      sceneCanvas.addEventListener("pointerleave", () => {
+        pointerX = 0;
+        pointerY = 0;
+      });
+      sceneCanvas.addEventListener("pointerdown", () => {
+        burstPulse = Math.min(0.55, burstPulse + 0.42);
+      });
+
+      // ========= MP3 background music =========
+      // Đặt file gs.mp3 cùng thư mục với file HTML.
+      // Muốn đổi bài, chỉ cần sửa src="gs.mp3" ở thẻ audio phía trên.
+      const musicButton = document.getElementById("music-toggle");
+      const bgMusic = document.getElementById("bgMusic");
+      bgMusic.volume = 0.4;
+
+      async function toggleMusic() {
+        if (bgMusic.paused) {
+          try {
+            await bgMusic.play();
+            musicButton.textContent = "♫";
+            musicButton.setAttribute("aria-pressed", "true");
+          } catch (error) {
+            musicButton.textContent = "♫ Không phát được nhạc";
+            console.error("Không thể phát gs.mp3:", error);
+          }
+        } else {
+          bgMusic.pause();
+          musicButton.textContent = "♫";
+          musicButton.setAttribute("aria-pressed", "false");
+        }
+      }
+      musicButton.addEventListener("click", toggleMusic);
+
+      bgMusic.addEventListener("ended", () => {
+        musicButton.textContent = "♫";
+        musicButton.setAttribute("aria-pressed", "false");
+      });
+
+      // Letter popup interaction
+      const letterOverlay = document.getElementById("letter-overlay");
+      document.getElementById("letter-button").addEventListener("click", () => {
+        letterOverlay.classList.add("visible");
+      });
+      document.getElementById("close-letter").addEventListener("click", () => {
+        letterOverlay.classList.remove("visible");
+      });
+      letterOverlay.addEventListener("click", (event) => {
+        if (event.target === letterOverlay)
+          letterOverlay.classList.remove("visible");
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") letterOverlay.classList.remove("visible");
+      });
+
+      // ========= Start up =========
+      (function main() {
+        initThree();
+        animate();
+      })();
+    </script>
+  </body>
+</html>
